@@ -61,6 +61,22 @@ Resources:
             RestApiId: !Ref UsersApi
             Path: /users/{id}
             Method: get
+  SpringHello:
+    Type: AWS::Serverless::Function
+    Properties:
+      Role: !Ref ExecutionRoleArn
+      Environment:
+        Variables:
+          SPRING_CLOUD_FUNCTION_DEFINITION: helloUser
+  NativeHello:
+    Type: AWS::Serverless::Function
+    Properties:
+      Role: !Ref ExecutionRoleArn
+      Handler: demo.users.aws.NativeHelloHandler::handleRequest
 Outputs:
   UsersUrl:
     Value: !Sub 'https://${UsersApi}.execute-api.${AWS::Region}.${AWS::URLSuffix}/Prod/users'
+  SpringHelloName:
+    Value: !Ref SpringHello
+  NativeHelloName:
+    Value: !Ref NativeHello
