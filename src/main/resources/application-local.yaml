@@ -1,0 +1,12 @@
+server:
+  address: 127.0.0.1
+  port: 8080
+spring:
+  cloud:
+    function:
+      definition: "helloUser;createUser;getUser;getUsers;deleteUser"
+      http:
+        GET: "helloUser;getUser;getUsers"
+        POST: "createUser"
+        PUT: "disabled"
+        DELETE: "deleteUser"

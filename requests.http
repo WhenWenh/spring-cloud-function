@@ -1,0 +1,31 @@
+@base = http://127.0.0.1:8080
+
+### 1. Erste Funktion
+GET {{base}}/helloUser/Anna
+
+### 2. Benutzer erstellen und ID merken
+POST {{base}}/createUser
+Content-Type: application/json
+Accept: application/json
+
+{"name":" Anna ","email":"ANNA@example.com"}
+
+> {% client.global.set("userId", response.body.userId); %}
+
+### 3. Benutzer abrufen
+GET {{base}}/getUser/{{userId}}
+
+### 4. Alle Benutzer
+GET {{base}}/getUsers
+
+### 5. Ungültige Eingabe (400)
+POST {{base}}/createUser
+Content-Type: application/json
+
+{"name":"","email":"test"}
+
+### 6. Den erstellten Benutzer löschen (204)
+DELETE {{base}}/deleteUser/{{userId}}
+
+### 7. Gelöschter Benutzer (404)
+GET {{base}}/getUser/{{userId}}
