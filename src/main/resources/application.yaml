@@ -1,7 +1,9 @@
 spring:
   application:
     name: user-service
+  config:
+    import: "optional:file:./.env[.properties]"
   profiles:
-    default: local
+    default: ${SPRING_PROFILES_ACTIVE:local}
 users:
   table: ${USERS_TABLE:users}

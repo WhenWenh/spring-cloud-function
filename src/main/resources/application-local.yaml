@@ -1,6 +1,6 @@
 server:
   address: 127.0.0.1
-  port: 8080
+  port: ${SERVER_PORT:8080}
 spring:
   cloud:
     function:
@@ -10,3 +10,7 @@ spring:
         POST: "createUser"
         PUT: "disabled"
         DELETE: "deleteUser"
+
+dynamodb:
+  endpoint: "${DYNAMODB_ENDPOINT:http://127.0.0.1:${DYNAMODB_PORT:8000}}"
+  region: ${DYNAMODB_REGION:us-east-1}

@@ -2,6 +2,21 @@
 
 Java 25, Spring Boot 4.2.1, Spring Cloud 2026.0.1 und Spring Cloud Function 5.1.1. Der lokale Start benötigt Docker Compose und ein JDK 25. Maven kommt über den Wrapper. Verwende für die Demo erfundene Daten.
 
+## Lokale Konfiguration
+
+Die persönliche Datei `.env` liegt neben der `pom.xml` und wird von Git ignoriert. Nach dem Klonen kannst du sie im Projektterminal mit `cp -n .env.example .env` anlegen. Ohne Datei gelten die Standardwerte. Spring Boot liest die Datei beim Start über den Config-Import als Properties. Docker Compose nutzt sie zur Variablenersetzung. Verwende einfache Zeilen im Format `NAME=Wert` ohne Anführungszeichen oder `export`. Setze in IntelliJ das Arbeitsverzeichnis auf den Projektordner. Bereits gesetzte Umgebungsvariablen haben Vorrang.
+
+| Variable | Standard | Verwendung |
+|---|---|---|
+| SPRING_PROFILES_ACTIVE | local | Lokale Ausführung. In Lambda setzt SAM das Profil aws. |
+| SERVER_PORT | 8080 | Spring-Webserver. Bei Änderung auch `@base` in requests.http anpassen. |
+| USERS_TABLE | users | Name der automatisch angelegten lokalen Tabelle |
+| DYNAMODB_PORT | 8000 | Host-Port für Docker und Spring. Der Container verwendet intern weiter Port 8000. |
+| DYNAMODB_ENDPOINT | http://127.0.0.1:${DYNAMODB_PORT} | Lokaler SDK-Endpunkt, der den Host-Port übernimmt |
+| DYNAMODB_REGION | us-east-1 | Region für die lokale SDK-Signierung |
+
+Nach Änderungen Spring neu starten. Bei Änderung des Datenbankports zuvor `docker compose up -d` ausführen. Beim Neuerstellen des Containers gehen die In-Memory-Daten verloren. Für die lokale Demo sind keine echten AWS-Schlüssel erforderlich. Das Lambda-Paket enthält die lokale Datei nicht.
+
 ## Lokal mit IntelliJ
 
 1. Diesen Ordner in IntelliJ öffnen. Im Maven-Fenster „Reload All Maven Projects“ anklicken. Als Project SDK und Maven-JDK 25 wählen.

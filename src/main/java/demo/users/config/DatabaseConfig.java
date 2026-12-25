@@ -13,11 +13,14 @@ import software.amazon.awssdk.services.dynamodb.model.*;
 public class DatabaseConfig {
     @Bean
     @Profile("local")
-    DynamoDbClient localDatabase(@Value("${users.table}") String table) {
+    DynamoDbClient localDatabase(
+            @Value("${users.table}") String table,
+            @Value("${dynamodb.endpoint}") URI endpoint,
+            @Value("${dynamodb.region}") String region) {
         var client = DynamoDbClient.builder()
-                .endpointOverride(URI.create("http://127.0.0.1:8000"))
+                .endpointOverride(endpoint)
                 .credentialsProvider(StaticCredentialsProvider.create(AwsBasicCredentials.create("dummy", "dummy")))
-                .region(Region.US_EAST_1).build();
+                .region(Region.of(region)).build();
         try {
             client.describeTable(t -> t.tableName(table));
         } catch (ResourceNotFoundException missing) {

@@ -34,3 +34,8 @@ build/
 
 .aws-sam/
 samconfig.toml
+
+# Local configuration
+.env
+.env.*
+!.env.example
