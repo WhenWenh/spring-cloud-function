@@ -1,0 +1,6 @@
+spring:
+  main:
+    web-application-type: none
+logging:
+  level:
+    org.springframework.cloud.function.adapter.aws: WARN

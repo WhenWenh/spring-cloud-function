@@ -1,0 +1,1 @@
+{"httpMethod":"POST","path":"/users","headers":{"Content-Type":"application/json"},"body":"{\"name\":\"Anna\",\"email\":\"anna@example.com\"}","isBase64Encoded":false}
