@@ -61,6 +61,34 @@ Resources:
             RestApiId: !Ref UsersApi
             Path: /users/{id}
             Method: get
+  GetUsers:
+    Type: AWS::Serverless::Function
+    Properties:
+      Role: !Ref ExecutionRoleArn
+      Environment:
+        Variables:
+          SPRING_CLOUD_FUNCTION_DEFINITION: getUsersApi
+      Events:
+        ListUsers:
+          Type: Api
+          Properties:
+            RestApiId: !Ref UsersApi
+            Path: /users
+            Method: get
+  DeleteUser:
+    Type: AWS::Serverless::Function
+    Properties:
+      Role: !Ref ExecutionRoleArn
+      Environment:
+        Variables:
+          SPRING_CLOUD_FUNCTION_DEFINITION: deleteUserApi
+      Events:
+        Delete:
+          Type: Api
+          Properties:
+            RestApiId: !Ref UsersApi
+            Path: /users/{id}
+            Method: delete
   SpringHello:
     Type: AWS::Serverless::Function
     Properties:

@@ -54,7 +54,7 @@ Die Packages liegen unter `src/main/java/demo/users`.
 
 ## Optionales AWS-Deployment
 
-Ein Deployment kann Kosten verursachen. Die lokale Demo benötigt kein AWS-Konto. Die folgenden Schritte setzen eine im Lab zugelassene Region, AWS CLI, SAM CLI und eine vorhandene Lambda-Ausführungsrolle voraus. Die Rolle muss von Lambda angenommen werden können und Logs sowie GetItem und PutItem für die Tabelle erlauben. Die bereitstellende Identität benötigt unter anderem iam:PassRole. Die Rolle kann je nach Lab unterschiedlich heißen.
+Ein Deployment kann Kosten verursachen. Die lokale Demo benötigt kein AWS-Konto. Die folgenden Schritte setzen eine im Lab zugelassene Region, AWS CLI, SAM CLI und eine vorhandene Lambda-Ausführungsrolle voraus. Die Rolle muss von Lambda angenommen werden können und Logs sowie `dynamodb:GetItem`, `dynamodb:PutItem`, `dynamodb:Scan` und `dynamodb:DeleteItem` für die Tabelle erlauben. Die bereitstellende Identität benötigt unter anderem iam:PassRole. Die Rolle kann je nach Lab unterschiedlich heißen.
 
 ```bash
 ./build-lambda.sh
@@ -64,10 +64,17 @@ sam deploy --guided --template-file template.yaml
 
 Das Skript baut das Lambda-Verzeichnis target/lambda mit Java-Klassen und lib/ über das Maven-Profil aws. Es ersetzt hier den separaten Schritt sam build. Nach jeder Änderung vor dem Deployment erneut ausführen. ExecutionRoleArn beim Deployment mit der vollständigen ARN der im Lab erlaubten Rolle belegen. Vor der Bestätigung das Change Set prüfen.
 
-Der Stack umfasst die DynamoDB-Tabelle, eine mit AWS IAM geschützte REST-API und vier Lambda-Funktionen. Die Ausgabe UsersUrl enthält den Pfad /Prod/users. Verwende in Postman AWS Signature mit Service execute-api, Lab-Region und aktuellen temporären Zugangsdaten inklusive Session Token. Die aufrufende Identität benötigt execute-api:Invoke. Keine Zugangsdaten im Projekt speichern.
+Der Stack umfasst die DynamoDB-Tabelle, eine mit AWS IAM geschützte REST-API und sechs Lambda-Funktionen. Die Ausgabe UsersUrl enthält den Pfad /Prod/users. Verwende in Postman AWS Signature mit Service execute-api, Lab-Region und aktuellen temporären Zugangsdaten inklusive Session Token. Die aufrufende Identität benötigt execute-api:Invoke. Keine Zugangsdaten im Projekt speichern.
 
-- POST an UsersUrl mit dem JSON aus requests.http liefert 201. GET an UsersUrl/{id} liest den Benutzer. Die Datei events/get.json benötigt die tatsächlich erzeugte ID.
-- Die Dateien events/create.json und events/get.json sind für direkte Lambda-Tests mit simulierten API-Gateway-Events vorgesehen. Listen und Löschen stehen nur lokal über HTTP bereit.
+| Methode | URL | Lambda | Testevent | Ergebnis |
+|---|---|---|---|---|
+| POST | `UsersUrl` | CreateUser | `events/create.json` | 201 mit neuer ID |
+| GET | `UsersUrl` | GetUsers | `events/list.json` | 200 mit Liste, ggf. `[]` |
+| GET | `UsersUrl/{id}` | GetUser | `events/get.json` | 200 oder 404 |
+| DELETE | `UsersUrl/{id}` | DeleteUser | `events/delete.json` | 204 ohne Inhalt oder 404 |
+
+Für direkte Lambda-Tests simulieren die Dateien in `events/` die API-Gateway-Events. Ersetze in get.json und delete.json beide Vorkommen von DEINE-ID durch die userId des neu angelegten Testbenutzers. GET und DELETE lesen die ID aus `pathParameters.id`. Fehlt sie im Event, antwortet der Handler mit 400. Nach dem Löschen liefert ein erneuter Abruf dieser ID 404.
+
 - Die beiden Hello-Funktionen haben keine API-Routen. Für einen Vergleich die Namen aus den Stack-Ausgaben SpringHelloName und NativeHelloName einsetzen.
 
 ```bash

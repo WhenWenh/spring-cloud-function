@@ -4,9 +4,12 @@ import com.amazonaws.services.lambda.runtime.events.APIGatewayProxyRequestEvent;
 import com.amazonaws.services.lambda.runtime.events.APIGatewayProxyResponseEvent;
 import demo.users.dto.CreateUserRequest;
 import demo.users.model.User;
+import java.util.List;
 import java.util.Map;
 import java.util.NoSuchElementException;
+import java.util.function.Consumer;
 import java.util.function.Function;
+import java.util.function.Supplier;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -33,12 +36,32 @@ public class GatewayFunctions {
     @Bean
     Function<APIGatewayProxyRequestEvent, APIGatewayProxyResponseEvent> getUserApi(
             Function<String, User> getUser, ObjectMapper json) {
+        return withUserId(id -> response(200, json.writeValueAsString(getUser.apply(id))));
+    }
+
+    @Bean
+    Function<APIGatewayProxyRequestEvent, APIGatewayProxyResponseEvent> getUsersApi(
+            Supplier<List<User>> getUsers, ObjectMapper json) {
+        return event -> response(200, json.writeValueAsString(getUsers.get()));
+    }
+
+    @Bean
+    Function<APIGatewayProxyRequestEvent, APIGatewayProxyResponseEvent> deleteUserApi(
+            Consumer<String> deleteUser) {
+        return withUserId(id -> {
+            deleteUser.accept(id);
+            return new APIGatewayProxyResponseEvent().withStatusCode(204).withBody("");
+        });
+    }
+
+    private static Function<APIGatewayProxyRequestEvent, APIGatewayProxyResponseEvent> withUserId(
+            Function<String, APIGatewayProxyResponseEvent> action) {
         return event -> {
             var parameters = event.getPathParameters();
             String id = parameters == null ? null : parameters.get("id");
             if (id == null || id.isBlank()) return response(400, "{\"error\":\"ID fehlt\"}");
             try {
-                return response(200, json.writeValueAsString(getUser.apply(id)));
+                return action.apply(id);
             } catch (NoSuchElementException missing) {
                 return response(404, "{\"error\":\"Benutzer nicht gefunden\"}");
             }
