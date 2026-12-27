@@ -1,4 +1,4 @@
-# UserService mit Spring Cloud Function
+    # UserService mit Spring Cloud Function
 
 Java 25, Spring Boot 4.2.1, Spring Cloud 2026.0.1 und Spring Cloud Function 5.1.1. Der lokale Start benötigt Docker Compose und ein JDK 25. Maven kommt über den Wrapper. Verwende für die Demo erfundene Daten.
 
@@ -76,6 +76,55 @@ Der Stack umfasst die DynamoDB-Tabelle, eine mit AWS IAM geschützte REST-API un
 | GET | `UsersUrl` | GetUsers | `events/list.json` | 200 mit Liste, ggf. `[]` |
 | GET | `UsersUrl/{id}` | GetUser | `events/get.json` | 200 oder 404 |
 | DELETE | `UsersUrl/{id}` | DeleteUser | `events/delete.json` | 204 ohne Inhalt oder 404 |
+
+### AWS-Deployment mit SAM im IntelliJ-Terminal testen
+
+Führe die Befehle im Projektverzeichnis mit dem AWS-Profil und der Region deines Deployments aus. Passe den Stacknamen bei Bedarf an. `sam remote invoke` ruft Lambda direkt auf. Die Eventdateien simulieren API Gateway. Die Aufrufe greifen auf die echte DynamoDB-Tabelle zu und können Kosten verursachen.
+
+#### 1. Stack-Ausgaben anzeigen
+
+```bash
+sam list stack-outputs --stack-name spring-cloud-user-service
+```
+
+#### 2. Testbenutzer anlegen (201)
+
+```bash
+sam remote invoke CreateUser --stack-name spring-cloud-user-service --event-file events/create.json
+```
+
+Kopiere die `userId` aus dem Antwortfeld `body`. Ersetze in `events/get.json` und `events/delete.json` jeweils beide Vorkommen von `DEINE-ID` durch diese ID und speichere die Dateien.
+
+#### 3. Einzelnen Benutzer und Liste abrufen (jeweils 200)
+
+```bash
+sam remote invoke GetUser --stack-name spring-cloud-user-service --event-file events/get.json
+
+sam remote invoke GetUsers --stack-name spring-cloud-user-service --event-file events/list.json
+```
+
+#### 4. Testbenutzer löschen (204) und erneut abrufen (404)
+
+```bash
+sam remote invoke DeleteUser --stack-name spring-cloud-user-service --event-file events/delete.json
+
+sam remote invoke GetUser --stack-name spring-cloud-user-service --event-file events/get.json
+```
+
+#### Optional – Beide Hello-Funktionen aufrufen
+
+```bash
+sam remote invoke SpringHello --stack-name spring-cloud-user-service --event-file events/hello.json
+sam remote invoke NativeHello --stack-name spring-cloud-user-service --event-file events/hello.json
+```
+
+#### Optional – CloudWatch-Logs live verfolgen
+
+Öffne vor Schritt 2 ein zweites Terminal mit demselben AWS-Profil und derselben Region. Passe den Stacknamen bei Bedarf an. Mit `Strg+C` beendest du die Anzeige.
+
+```bash
+sam logs -n CreateUser --stack-name spring-cloud-user-service --tail
+```
 
 ### Testevents für die AWS-Lambda-Konsole
 
