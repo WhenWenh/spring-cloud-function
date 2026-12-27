@@ -6,7 +6,7 @@ Parameters:
     Description: Existing Lambda execution role ARN (for example the permitted LabRole)
 Globals:
   Function:
-    CodeUri: target/lambda/
+    CodeUri: .
     Runtime: java25
     MemorySize: 1024
     Timeout: 30

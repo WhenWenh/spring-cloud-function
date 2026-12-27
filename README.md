@@ -56,13 +56,23 @@ Die Packages liegen unter `src/main/java/demo/users`.
 
 Ein Deployment kann Kosten verursachen. Die lokale Demo benötigt kein AWS-Konto. Die folgenden Schritte setzen eine im Lab zugelassene Region, AWS CLI, SAM CLI und eine vorhandene Lambda-Ausführungsrolle voraus. Die Rolle muss von Lambda angenommen werden können und Logs sowie `dynamodb:GetItem`, `dynamodb:PutItem`, `dynamodb:Scan` und `dynamodb:DeleteItem` für die Tabelle erlauben. Die bereitstellende Identität benötigt unter anderem iam:PassRole. Die Rolle kann je nach Lab unterschiedlich heißen.
 
+Für den Java-Build benötigt SAM das Kommando `mvn` im PATH und JDK 25. Prüfe beides mit `mvn -v`. Starte den Build im Projektverzeichnis.
+
 ```bash
-./build-lambda.sh
 sam validate --lint
-sam deploy --guided --template-file template.yaml
+sam build
+sam deploy --guided
 ```
 
-Das Skript baut das Lambda-Verzeichnis target/lambda mit Java-Klassen und lib/ über das Maven-Profil aws. Es ersetzt hier den separaten Schritt sam build. Nach jeder Änderung vor dem Deployment erneut ausführen. ExecutionRoleArn beim Deployment mit der vollständigen ARN der im Lab erlaubten Rolle belegen. Vor der Bestätigung das Change Set prüfen.
+`CodeUri: .` verweist auf das Maven-Projekt. SAM kompiliert den Code und legt die Pakete aller sechs Funktionen sowie das generierte Template unter `.aws-sam/build/` ab. Der AWS-Adapter gehört zu den normalen Maven-Abhängigkeiten. Die Spring-Profile `local` und `aws` wählen weiterhin erst zur Laufzeit die Konfiguration aus.
+
+Beim ersten Deployment die vollständige ARN der im Lab erlaubten Rolle als ExecutionRoleArn angeben. Vor der Bestätigung das Change Set prüfen. Mit gespeicherter SAM-Konfiguration reicht nach Änderungen:
+
+```bash
+sam build && sam deploy
+```
+
+Beim Deployment das von SAM erstellte Build-Template verwenden. Kein `--template-file template.yaml` angeben, da die Quelldatei auf das Projektverzeichnis zeigt.
 
 Der Stack umfasst die DynamoDB-Tabelle, eine mit AWS IAM geschützte REST-API und sechs Lambda-Funktionen. Die Ausgabe UsersUrl enthält den Pfad /Prod/users. Verwende in Postman AWS Signature mit Service execute-api, Lab-Region und aktuellen temporären Zugangsdaten inklusive Session Token. Die aufrufende Identität benötigt execute-api:Invoke. Keine Zugangsdaten im Projekt speichern.
 
