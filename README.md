@@ -22,14 +22,8 @@ Nach Änderungen Spring neu starten. Bei Änderung des Datenbankports zuvor `doc
 1. Diesen Ordner in IntelliJ öffnen. Im Maven-Fenster „Reload All Maven Projects“ anklicken. Als Project SDK und Maven-JDK 25 wählen.
 2. Im Projektterminal `docker compose up -d` ausführen. Mit `docker compose logs dynamodb` den Start auf Port 8000 prüfen.
 3. `demo.users.UserServiceApplication` mit dem grünen Pfeil starten. Alternativ `./mvnw spring-boot:run` ausführen. Das Standardprofil local legt die Tabelle users bei Bedarf automatisch an. Die lokale Konfiguration verwendet Dummy-Zugangsdaten.
-4. In `requests.http` die Anfragen von oben nach unten starten. Das Skript merkt sich die neue ID. Alternativ die Beispiele unten verwenden.
+4. In `requests.http` die Anfragen von oben nach unten starten. Das Skript merkt sich die neue ID.
 5. Spring stoppen und `docker compose down` ausführen. Ein Neustart von Spring allein erhält die Daten. Durch Stoppen des Datenbankcontainers gehen alle lokalen Testdaten verloren.
-
-```bash
-curl http://127.0.0.1:8080/helloUser/Anna
-curl -H 'Content-Type: application/json' -d '{"name":" Anna ","email":"ANNA@example.com"}' http://127.0.0.1:8080/createUser
-curl http://127.0.0.1:8080/getUsers
-```
 
 | Methode | Pfad | Ergebnis |
 |---|---|---|
@@ -74,7 +68,7 @@ sam build && sam deploy
 
 Beim Deployment das von SAM erstellte Build-Template verwenden. Kein `--template-file template.yaml` angeben, da die Quelldatei auf das Projektverzeichnis zeigt.
 
-Der Stack umfasst die DynamoDB-Tabelle, eine mit AWS IAM geschützte REST-API und sechs Lambda-Funktionen. Die Ausgabe UsersUrl enthält den Pfad /Prod/users. Verwende in Postman AWS Signature mit Service execute-api, Lab-Region und aktuellen temporären Zugangsdaten inklusive Session Token. Die aufrufende Identität benötigt execute-api:Invoke. Keine Zugangsdaten im Projekt speichern.
+Der Stack umfasst die DynamoDB-Tabelle, eine mit AWS IAM geschützte REST-API und sechs Lambda-Funktionen. Die Ausgabe UsersUrl enthält den Pfad /Prod/users.
 
 | Methode | URL | Lambda | Testevent | Ergebnis |
 |---|---|---|---|---|
@@ -83,9 +77,77 @@ Der Stack umfasst die DynamoDB-Tabelle, eine mit AWS IAM geschützte REST-API un
 | GET | `UsersUrl/{id}` | GetUser | `events/get.json` | 200 oder 404 |
 | DELETE | `UsersUrl/{id}` | DeleteUser | `events/delete.json` | 204 ohne Inhalt oder 404 |
 
-Für direkte Lambda-Tests simulieren die Dateien in `events/` die API-Gateway-Events. Ersetze in get.json und delete.json beide Vorkommen von DEINE-ID durch die userId des neu angelegten Testbenutzers. GET und DELETE lesen die ID aus `pathParameters.id`. Fehlt sie im Event, antwortet der Handler mit 400. Nach dem Löschen liefert ein erneuter Abruf dieser ID 404.
+### Testevents für die AWS-Lambda-Konsole
 
-- Die beiden Hello-Funktionen haben keine API-Routen. Für einen Vergleich die Namen aus den Stack-Ausgaben SpringHelloName und NativeHelloName einsetzen.
+Öffne die jeweilige Lambda-Funktion im Tab **Test**. Kopiere den vollständigen JSON-Block ins Event-Feld und klicke auf **Test**. Prüfe bei den vier Benutzerfunktionen das Feld `statusCode` in der Antwort.
+
+#### 1. CreateUser – Benutzer anlegen (201)
+
+`body` ist wie bei API Gateway ein JSON-String. Kopiere nach dem Test die `userId` aus dem Antwortfeld `body` für die Schritte 2 und 4.
+
+```json
+{
+  "httpMethod": "POST",
+  "path": "/users",
+  "headers": {
+    "Content-Type": "application/json"
+  },
+  "body": "{\"name\":\"Anna\",\"email\":\"anna@example.com\"}",
+  "isBase64Encoded": false
+}
+```
+
+#### 2. GetUser – Benutzer abrufen (200)
+
+Ersetze beide Vorkommen von `DEINE-ID` durch die kopierte ID. Die Funktion liest `pathParameters.id`.
+
+```json
+{
+  "httpMethod": "GET",
+  "path": "/users/DEINE-ID",
+  "pathParameters": {
+    "id": "DEINE-ID"
+  },
+  "isBase64Encoded": false
+}
+```
+
+#### 3. GetUsers – Alle Benutzer abrufen (200)
+
+```json
+{
+  "httpMethod": "GET",
+  "path": "/users",
+  "isBase64Encoded": false
+}
+```
+
+#### 4. DeleteUser – Testbenutzer löschen (204)
+
+Ersetze beide Vorkommen von `DEINE-ID` durch die ID aus Schritt 1. Wiederhole anschließend Schritt 2 mit derselben ID. Jetzt sollte `statusCode` den Wert 404 haben.
+
+```json
+{
+  "httpMethod": "DELETE",
+  "path": "/users/DEINE-ID",
+  "pathParameters": {
+    "id": "DEINE-ID"
+  },
+  "isBase64Encoded": false
+}
+```
+
+#### SpringHello und NativeHello
+
+Für beide Funktionen genügt derselbe JSON-String inklusive Anführungszeichen.
+
+```json
+"Anna"
+```
+
+### Vergleich der Hello-Funktionen
+
+Die beiden Hello-Funktionen haben keine API-Routen. Für einen Vergleich die Namen aus den Stack-Ausgaben SpringHelloName und NativeHelloName einsetzen.
 
 ```bash
 python3 scripts/compare.py SPRING_FUNCTION_NAME NATIVE_FUNCTION_NAME > target/vergleich.csv
