@@ -39,7 +39,7 @@ public class DatabaseConfig {
 
     @Bean
     @Profile("aws")
-    DynamoDbClient cloudDatabase() {
+    DynamoDbClient cloudDatabase(){
         return DynamoDbClient.create();
     }
 }

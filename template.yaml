@@ -10,7 +10,7 @@ Globals:
     Runtime: java25
     MemorySize: 1024
     Timeout: 30
-    Handler: org.springframework.cloud.function.adapter.aws.FunctionInvoker::handleRequest
+    Handler: org.springframework.cloud.function.adapter.aws.FunctionInvoker
     Environment:
       Variables:
         MAIN_CLASS: demo.users.UserServiceApplication
@@ -100,7 +100,7 @@ Resources:
     Type: AWS::Serverless::Function
     Properties:
       Role: !Ref ExecutionRoleArn
-      Handler: demo.users.aws.NativeHelloHandler::handleRequest
+      Handler: demo.users.aws.NativeHelloHandler
 Outputs:
   UsersUrl:
     Value: !Sub 'https://${UsersApi}.execute-api.${AWS::Region}.${AWS::URLSuffix}/Prod/users'
